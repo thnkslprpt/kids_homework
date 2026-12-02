@@ -493,37 +493,6 @@ from the folder and are cached for hosted offline use. Regression tests live in
 `app/scripts/qa_mystery_rule.js`; the release browser matrix covers ambiguous and
 wrong conclusions, the test budget, 320px layout, and offline recovery.
 
-## Keep the equation balanced (E07)
-
-Math and Algebra include equation construction at levels 3–9:
-
-- Level 3: a mystery box plus counters; level 4: equal groups of mystery boxes.
-- Levels 5–6: two-step equations, including subtraction at level 6.
-- Levels 7–9: unknowns on both sides, including negative intermediate coefficients.
-
-Choose an amount and apply addition, subtraction, multiplication, or division to
-both sides. Later levels also allow adding or subtracting x terms. Whole numbers,
-negative numbers, and exact fractions such as `3/2` are supported. For example,
-`2x + 3 = 11` can be solved by subtracting 3 then dividing by 2, or by dividing by
-2 then subtracting `3/2`. Either side may hold the isolated unknown.
-
-Legal detours preserve equality and never lower the score. Invalid operations,
-including division by zero and multiplication by zero (which loses the original
-solution), leave the equation unchanged and explain why. Check keeps unfinished
-work open; a valid isolated solution earns credit. Undo reverses individual moves.
-The activity stores up to 40 moves and bounds exact numerators/denominators to
-one million; limit messages distinguish these activity limits from mathematical errors.
-
-Draft amounts and moves survive reload, Save & Exit, and offline resume. Submitted
-work is read-only, and parent review includes every operation and intermediate
-equation. All scripts are bundled for folder mode and cached offline. Activities
-appear once per eight Math questions and once per four Algebra questions, capped
-at two combined in mixed sessions, and are excluded from timed challenges.
-
-`app/scripts/qa_equation_balance.js` checks alternate paths, generation, corrupt
-saved moves, checkpoint grading, and session inclusion. The release browser matrix
-checks 320px controls, boxes, fractions, undo, offline resume, and submitted review.
-
 ## Shape architect (E08)
 
 Shape architect appears in normal **Math** and **Geometry** practice, outside

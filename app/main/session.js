@@ -810,9 +810,7 @@ function normalizeChoiceBankEntry(entry, type) {
           ? !globalThis.HomeworkDesignChance?.isValidConfig(interactive)
         : interactive.layout === "shape-architect"
           ? !globalThis.HomeworkShapeArchitect?.isValidConfig(interactive)
-        : interactive.layout === "equation-balance"
-          ? !globalThis.HomeworkEquationBalance?.isValidConfig(interactive)
-          : interactive.layout === "mystery-rule"
+        : interactive.layout === "mystery-rule"
           ? !globalThis.HomeworkMysteryRule?.isValidConfig(interactive)
           : interactive.layout === "build-graph"
           ? !globalThis.HomeworkBuildGraph?.isValidConfig(interactive)
@@ -1731,7 +1729,6 @@ function validateHomeworkQuestionShape(question, context = "question") {
         "pixel-code",
         "build-graph",
         "mystery-rule",
-        "equation-balance",
         "shape-architect",
         "design-chance",
         "find-every-possibility",
@@ -1753,10 +1750,6 @@ function validateHomeworkQuestionShape(question, context = "question") {
     } else if (interactive.layout === "shape-architect") {
       if (!globalThis.HomeworkShapeArchitect?.isValidConfig(interactive)) {
         addError("shape architect questions need achievable geometric constraints and a valid example");
-      }
-    } else if (interactive.layout === "equation-balance") {
-      if (!globalThis.HomeworkEquationBalance?.isValidConfig(interactive)) {
-        addError("equation balance questions need a structural equation with one positive integer solution");
       }
     } else if (interactive.layout === "mystery-rule") {
       if (!globalThis.HomeworkMysteryRule?.isValidConfig(interactive)) {
@@ -2418,9 +2411,6 @@ function buildSessionQuestions(totalQuestions, difficulty, options = {}) {
     shapeArchitectCount: 0,
     shapeArchitectIndex: 0,
     shapeArchitectLimit: Object.keys(categoryCounts).length === 1 ? Math.ceil(totalQuestions / 4) : 2,
-    equationBalanceCount: 0,
-    equationBalanceIndex: 0,
-    equationBalanceLimit: Object.keys(categoryCounts).length === 1 ? Math.ceil(totalQuestions / 4) : 2,
     mysteryRuleCount: 0,
     mysteryRuleLimit: Object.keys(categoryCounts).length === 1 ? Math.ceil(totalQuestions / 8) : 2,
     languageQuestionIndex: 0,
@@ -2704,14 +2694,6 @@ function createSessionQuestionForCategory(
         return createBankChoiceQuestion(normalizeChoiceBankEntry(entry, "math-choice"), "math-choice");
       }
     }
-    if (runtime.mathModeIndex % 8 === 4 && runtime.equationBalanceCount < runtime.equationBalanceLimit) {
-      const entry = globalThis.HomeworkEquationBalance?.createEntry(effectiveDifficulty);
-      if (entry) {
-        runtime.mathModeIndex += 1;
-        runtime.equationBalanceCount += 1;
-        return createBankChoiceQuestion(normalizeChoiceBankEntry(entry, "math-choice"), "math-choice");
-      }
-    }
     if (runtime.mathModeIndex % 8 === 0 && runtime.mysteryRuleCount < runtime.mysteryRuleLimit) {
       const entry = globalThis.HomeworkMysteryRule?.createEntry(effectiveDifficulty);
       if (entry) {
@@ -2784,14 +2766,6 @@ function createSessionQuestionForCategory(
     if (entry) {
       runtime.shapeArchitectCount += 1;
       return createBankChoiceQuestion(normalizeChoiceBankEntry(entry, "geometry-choice"), "geometry-choice");
-    }
-  }
-
-  if (category === "algebra" && runtime.equationBalanceIndex++ % 4 === 0 && runtime.equationBalanceCount < runtime.equationBalanceLimit) {
-    const entry = globalThis.HomeworkEquationBalance?.createEntry(effectiveDifficulty);
-    if (entry) {
-      runtime.equationBalanceCount += 1;
-      return createBankChoiceQuestion(normalizeChoiceBankEntry(entry, "algebra-choice"), "algebra-choice");
     }
   }
 
@@ -3485,6 +3459,56 @@ function cloneQuestionForCheckpoint(question) {
   return clone;
 }
 
+function removeRetiredQuestionsFromCheckpoint(checkpoint) {
+  const savedState = checkpoint?.state;
+  const questions = savedState?.questions;
+  if (!Array.isArray(questions)) {
+    return checkpoint;
+  }
+
+  const isRetiredQuestion = (question) => question?.interactive?.layout === "equation-balance";
+  const remainingQuestions = questions.filter((question) => !isRetiredQuestion(question));
+  if (remainingQuestions.length === questions.length) {
+    return checkpoint;
+  }
+
+  const currentQuestionRemoved = isRetiredQuestion(questions[savedState.currentIndex]);
+  const pendingAnswer = currentQuestionRemoved ? null : savedState.pendingAnswer;
+  if (
+    questions.length !== savedState.totalQuestions ||
+    !isValidSavedRoundState({ ...savedState, pendingAnswer }, questions.length, "sessionRecords")
+  ) {
+    return checkpoint;
+  }
+
+  // All round progress arrays use the same question indexes.
+  const keepQuestionAtIndex = (_, index) => !isRetiredQuestion(questions[index]);
+  const currentIndex = questions.slice(0, savedState.currentIndex).filter(keepQuestionAtIndex).length;
+  const viewIndex = questions.slice(0, savedState.viewIndex).filter(keepQuestionAtIndex).length;
+  const answerResults = savedState.answerResults.filter(keepQuestionAtIndex);
+  const sessionRecords = savedState.sessionRecords.filter(keepQuestionAtIndex);
+  return {
+    ...checkpoint,
+    state: {
+      ...savedState,
+      questions: remainingQuestions,
+      totalQuestions: remainingQuestions.length,
+      currentIndex,
+      viewIndex,
+      answeredCount: answerResults.length,
+      correctCount: answerResults.filter((result) => result === true).length,
+      answerResults,
+      answerSelections: savedState.answerSelections.filter(keepQuestionAtIndex),
+      hintsUsed: savedState.hintsUsed.filter(keepQuestionAtIndex),
+      sessionRecords: sessionRecords.map((record, index) => ({ ...record, questionNumber: index + 1 })),
+      pendingAnswer: pendingAnswer ? { ...pendingAnswer, index: currentIndex } : null,
+      awaitingContinue: !currentQuestionRemoved && savedState.awaitingContinue,
+      feedbackMessage: currentQuestionRemoved ? "" : savedState.feedbackMessage,
+      feedbackTone: currentQuestionRemoved ? "" : savedState.feedbackTone,
+    },
+  };
+}
+
 function hydrateActiveSessionCheckpoint(checkpoint) {
   if (!isCheckpointPlainObject(checkpoint) || !isCheckpointPlainObject(checkpoint.state)) {
     return checkpoint;
@@ -3591,7 +3615,8 @@ function loadActiveSessionCheckpoint() {
       storage.removeItem(ACTIVE_SESSION_CHECKPOINT_KEY);
       return null;
     }
-    const checkpoint = hydrateActiveSessionCheckpoint(JSON.parse(serialized));
+    const savedCheckpoint = JSON.parse(serialized);
+    const checkpoint = hydrateActiveSessionCheckpoint(removeRetiredQuestionsFromCheckpoint(savedCheckpoint));
     if (!isValidActiveSessionCheckpoint(checkpoint)) {
       storage.removeItem(ACTIVE_SESSION_CHECKPOINT_KEY);
       return null;
@@ -3621,7 +3646,9 @@ function isValidActiveSessionCheckpoint(checkpoint) {
       (category) => typeof category === "string" && SESSION_CATEGORY_ORDER.includes(category)
     ) ||
     !isCheckpointPlainObject(savedState.categoryDifficulties) ||
-    !QUESTION_COUNT_OPTIONS.includes(savedState.totalQuestions) ||
+    !Number.isInteger(savedState.totalQuestions) ||
+    savedState.totalQuestions < 1 ||
+    savedState.totalQuestions > Math.max(...QUESTION_COUNT_OPTIONS) ||
     !Array.isArray(savedState.questions) ||
     savedState.questions.length !== savedState.totalQuestions ||
     validateHomeworkQuestionList(savedState.questions, "saved session").length > 0 ||
@@ -3637,8 +3664,6 @@ function isValidActiveSessionCheckpoint(checkpoint) {
 
   if (savedState.currentRound === "main") {
     return (
-      savedState.currentIndex < savedState.totalQuestions &&
-      savedState.awaitingContinue === Boolean(savedState.awaitingContinue) &&
       Array.isArray(speedRound.questions) &&
       speedRound.questions.length === 0 &&
       isDormantSavedSpeedRound(speedRound)
@@ -3690,8 +3715,7 @@ function isValidSavedRoundState(round, totalQuestions, recordsField) {
     !Array.isArray(records) ||
     records.length !== round.answeredCount ||
     !records.every(isCheckpointPlainObject) ||
-    !isValidPendingAnswer(round.pendingAnswer, round.currentIndex, totalQuestions,
-      round.questions?.[round.currentIndex]?.interactive?.layout === "equation-balance" ? 6000 : 1000) ||
+    !isValidPendingAnswer(round.pendingAnswer, round.currentIndex, totalQuestions) ||
     !Array.isArray(hints) ||
     hints.length > totalQuestions ||
     !hints.every(
@@ -3710,9 +3734,6 @@ function isValidSavedRoundState(round, totalQuestions, recordsField) {
     }
     if (question?.interactive?.layout === "shape-architect") {
       return Boolean(globalThis.HomeworkShapeArchitect?.parseTokens(question.interactive, selection?.tokens));
-    }
-    if (question?.interactive?.layout === "equation-balance") {
-      return Boolean(globalThis.HomeworkEquationBalance?.parseTokens(question.interactive, selection?.tokens));
     }
     if (question?.interactive?.layout === "mystery-rule") {
       return Boolean(globalThis.HomeworkMysteryRule?.parseTokens(question.interactive, selection?.tokens));
@@ -3738,10 +3759,6 @@ function isValidSavedRoundState(round, totalQuestions, recordsField) {
       const result = globalThis.HomeworkShapeArchitect.evaluate(question.interactive, selection.tokens);
       return result.complete && result.isCorrect === results[index];
     }
-    if (question?.interactive?.layout === "equation-balance") {
-      const result = globalThis.HomeworkEquationBalance.evaluate(question.interactive, selection.tokens);
-      return result.complete && result.isCorrect === results[index];
-    }
     if (question?.interactive?.layout === "mystery-rule") {
       const result = globalThis.HomeworkMysteryRule.evaluate(question.interactive, selection.tokens);
       return result.complete && result.isCorrect === results[index];
@@ -3756,14 +3773,14 @@ function isValidSavedRoundState(round, totalQuestions, recordsField) {
     : round.answeredCount === round.currentIndex;
 }
 
-function isValidPendingAnswer(draft, currentIndex, totalQuestions, maxTokenLength = 1000) {
+function isValidPendingAnswer(draft, currentIndex, totalQuestions) {
   return draft == null || (
     isCheckpointPlainObject(draft) &&
     draft.index === currentIndex &&
     Number.isInteger(draft.index) && draft.index >= 0 && draft.index < totalQuestions &&
     typeof draft.value === "string" && draft.value.length <= 10000 &&
     Array.isArray(draft.tokens) && draft.tokens.length <= 100 &&
-    draft.tokens.every((token) => typeof token === "string" && token.length <= maxTokenLength)
+    draft.tokens.every((token) => typeof token === "string" && token.length <= 1000)
   );
 }
 
@@ -3894,7 +3911,11 @@ async function restoreActiveSessionCheckpoint() {
   renderUserSelector();
   updateStartControlsForCurrentUser();
   switchScreen(elements.quizScreen);
-  renderCurrentQuestion();
+  if (state.currentRound === "main" && state.currentIndex === state.totalQuestions) {
+    completeActiveRound();
+  } else {
+    renderCurrentQuestion();
+  }
   return true;
 }
 

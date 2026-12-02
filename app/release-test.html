@@ -189,18 +189,6 @@
             click(doc, '.interactive-check-button', 'check shape');
             return;
           }
-          if (question.interactive?.layout === "equation-balance") {
-            const c = question.interactive;
-            for (const [op,value] of [['subtract-x',c.right.a],['subtract',c.left.b],['divide',c.left.a-c.right.a]]) {
-              if (!value || (op === 'divide' && value === 1)) continue;
-              const input = doc.querySelector('.equation-balance-amount');
-              input.value = String(value);
-              input.dispatchEvent(new win.Event('input',{bubbles:true}));
-              click(doc, `.equation-balance-operation[data-operation="${op}"]`, "balance equation");
-            }
-            click(doc, ".interactive-check-button", "check equation");
-            return;
-          }
           if (question.interactive?.layout === "mystery-rule") {
             const config = question.interactive;
             const select = doc.querySelector('.mystery-rule-input');
@@ -928,104 +916,6 @@
         frame.remove();
       }
 
-      async function runEquationBalanceMatrix() {
-        let frame = await loadApp(320, 'equation-balance');
-        let {api,doc,win} = frameParts(frame);
-        click(doc,'[data-user-id="guest"]','equation guest');
-        click(doc,'[data-session-preset="math-heavy"]','equation session');
-        click(doc,'[data-question-count="5"]','equation count');
-        change(doc.getElementById('speed-challenge-enabled'),false);
-        submit(doc);
-        await waitFor(()=>!doc.getElementById('quiz-screen').hidden,'equation start');
-        const install = (level,config) => {
-          const entry = win.HomeworkEquationBalance.createEntry(level);
-          entry.interactive = config;
-          entry.reviewText = 'Starting equation: ' + win.HomeworkEquationBalance.formatEquation(win.HomeworkEquationBalance.replay(config,[]).equation);
-          entry.answer = entry.answerLabel = 'x = 4';
-          api.state.questions[api.state.currentIndex] = win.createBankChoiceQuestion(win.normalizeChoiceBankEntry(entry,'algebra-choice'),'algebra-choice');
-          win.renderCurrentQuestion();
-        };
-        const amount = value => {
-          const input = doc.querySelector('.equation-balance-amount');
-          input.value = String(value);
-          input.dispatchEvent(new win.Event('input',{bubbles:true}));
-        };
-        const operate = (op,value) => {
-          amount(value);
-          click(doc,`.equation-balance-operation[data-operation="${op}"]`,'equation '+op);
-        };
-        const equation = () => doc.querySelector('.equation-balance-current').textContent;
-        const config = {layout:'equation-balance',left:{a:2,b:3},right:{a:0,b:11},visual:false};
-        install(5,config);
-        click(doc,'.interactive-check-button','incomplete equation');
-        assert(api.state.answeredCount===0,'unfinished equation graded');
-        operate('divide',0);
-        assert(equation()==='2x + 3 = 11','invalid division changed equation');
-        assert(/zero/.test(doc.querySelector('.equation-balance-status').textContent),'invalid move not explained');
-        operate('add',5);
-        assert(equation()==='2x + 8 = 16','legal detour rejected');
-        assert(/legal/.test(doc.querySelector('.equation-balance-status').textContent),'legal detour not distinguished');
-        assert(api.state.answeredCount===0 && api.state.correctCount===0,'exploration changed score');
-        click(doc,'.equation-balance-undo','undo detour');
-        assert(equation()==='2x + 3 = 11','undo did not restore equation');
-        operate('divide',2);
-        assert(equation()==='x + 3/2 = 11/2','divide-first fractions incorrect');
-        amount('3/');
-        assertNoHorizontalOverflow(frame,'320px equation');
-        for (const el of doc.querySelectorAll('.equation-balance-question button, .equation-balance-question input')) {
-          const rect=el.getBoundingClientRect();
-          assert(rect.width>=44 && rect.height>=44,'equation control is smaller than 44px');
-        }
-        click(doc,'#pause-session-button','pause equation');
-        frame.remove();
-        await qaPost('/__qa/mode','offline');
-        frame=await loadApp(320,'offline-equation-balance');
-        ({api,doc,win}=frameParts(frame));
-        click(doc,'#resume-session-button','resume equation');
-        await waitFor(()=>!doc.getElementById('quiz-screen').hidden,'equation resume');
-        assert(equation()==='x + 3/2 = 11/2','offline equation draft lost');
-        assert(doc.querySelector('.equation-balance-amount').value==='3/','unfinished amount lost');
-        assert(doc.querySelectorAll('.equation-balance-history li').length===2,'move history lost');
-        click(doc,'.equation-balance-undo','undo after reload');
-        assert(equation()==='2x + 3 = 11','resumed move cannot be undone');
-        operate('divide',2);
-        operate('subtract','3/2');
-        click(doc,'.interactive-check-button','check alternate solution');
-        assert(api.state.answerResults[0]===true,'alternate solution rejected');
-        assert(api.state.sessionRecords[0].chosenAnswer.includes('x + 3/2 = 11/2'),'parent review lost intermediate steps');
-        assert(api.state.sessionRecords[0].selectedTokens.length===1,'review lost move tokens');
-        assert(doc.querySelectorAll('.equation-balance-question button:not(:disabled), .equation-balance-question input:not(:disabled)').length===0,'submitted solution editable');
-        click(doc,'#pause-session-button','pause submitted equation');
-        frame.remove();
-        frame=await loadApp(320,'offline-equation-review');
-        ({api,doc,win}=frameParts(frame));
-        click(doc,'#resume-session-button','resume submitted equation');
-        await waitFor(()=>!doc.getElementById('quiz-screen').hidden,'equation review resume');
-        assert(doc.querySelectorAll('.equation-balance-history li').length===3,'submitted equation history lost');
-        assert(doc.querySelector('.equation-balance-amount').disabled,'resumed submitted equation editable');
-        await qaPost('/__qa/mode','online');
-        click(doc,'#feedback-continue-button','both-sides equation');
-        install(7,{...config,left:{a:3,b:2},right:{a:1,b:10}});
-        operate('subtract-x',3);
-        operate('subtract',10);
-        operate('divide',-2);
-        assert(equation()==='4 = x','reversed solution not supported');
-        click(doc,'.interactive-check-button','check reversed solution');
-        assert(api.state.answerResults[1]===true,'reversed solution rejected');
-        click(doc,'#feedback-continue-button','boxes equation');
-        install(3,{...config,left:{a:1,b:3},right:{a:0,b:7},visual:true});
-        assert(doc.querySelectorAll('.equation-balance-box').length===1,'mystery box missing');
-        assert(doc.querySelectorAll('.equation-balance-counter').length===10,'counter representation incorrect');
-        assertNoHorizontalOverflow(frame,'320px boxes');
-        operate('subtract',3);
-        assert(equation()==='□ = 4','box solution incorrect');
-        click(doc,'.interactive-check-button','check box solution');
-        assert(api.state.answerResults[2]===true,'box solution rejected');
-        click(doc,'#pause-session-button','exit equation matrix');
-        click(doc,'#discard-session-button','discard equation matrix');
-        frame.remove();
-      }
-
       async function runMysteryRuleMatrix() {
         let frame = await loadApp(320, "mystery-rule");
         let {api, doc, win} = frameParts(frame);
@@ -1499,8 +1389,6 @@
         assert(await cache.match("/app/questions/math/build-example.js"), "installed cache is missing Build an example");
         assert(await cache.match("/app/questions/math/mystery-rule.js"), "installed cache is missing mystery rule model");
         assert(await cache.match("/app/ui/mystery-rule.js"), "installed cache is missing mystery rule UI");
-        assert(await cache.match("/app/questions/math/equation-balance.js"), "cache missing equation model");
-        assert(await cache.match("/app/ui/equation-balance.js"), "cache missing equation UI");
         assert(await cache.match("/app/questions/math/shape-architect.js"), "cache missing shape model");
         assert(await cache.match("/app/ui/shape-architect.js"), "cache missing shape UI");
         assert(await cache.match("/app/questions/math/first-wrong-step.js"), "cache missing first-wrong-step module");
@@ -1580,8 +1468,6 @@
         await runRepairDataMatrix();
         await qaPost("/__qa/progress", "runFirstWrongStepMatrix");
         await runFirstWrongStepMatrix();
-        await qaPost("/__qa/progress", "runEquationBalanceMatrix");
-        await runEquationBalanceMatrix();
         await qaPost("/__qa/progress", "runMysteryRuleMatrix");
         await runMysteryRuleMatrix();
         await qaPost("/__qa/progress", "runDraftRecoveryMatrix");

@@ -456,12 +456,6 @@ function validateQuestion(question, meta) {
           !/^[01]+$/.test(interactive.example) || !Array.isArray(interactive.blocked)) {
         errors.push(`${meta}: shape architect configuration is invalid`);
       }
-    } else if (layout === "equation-balance") {
-      const c = interactive;
-      const solution = (c.right?.b - c.left?.b) / (c.left?.a - c.right?.a);
-      if (!Number.isInteger(solution) || solution <= 0 || typeof c.visual !== "boolean") {
-        errors.push(`${meta}: equation balance configuration is invalid`);
-      }
     } else if (layout === "mystery-rule") {
       if (!Array.isArray(interactive.rules) || interactive.rules.length < 2 || interactive.rules.length > 4 ||
           !interactive.rules[interactive.hidden] || interactive.maxTests !== 3) {

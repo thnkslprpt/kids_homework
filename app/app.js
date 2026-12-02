@@ -14,7 +14,6 @@
     "ui/quiz.js",
     "ui/build-the-graph.js",
     "ui/mystery-rule.js",
-    "ui/equation-balance.js",
     "ui/shape-architect.js",
     "ui/design-chance.js",
     "ui/find-every-possibility.js",

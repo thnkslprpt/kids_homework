@@ -8,7 +8,6 @@ globalThis.HOMEWORK_QUESTION_SCRIPT_PATHS = [
   "questions/math/math-skill-studios.js",
   "questions/math/build-example.js",
   "questions/math/mystery-rule.js",
-  "questions/math/equation-balance.js",
   "questions/math/shape-architect.js",
   "questions/math/design-chance.js",
   "questions/math/find-every-possibility.js",

@@ -4936,28 +4936,6 @@ button:disabled {
 .mystery-rule-explanation { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 12px; border: 1px solid #9faec8; border-radius: 12px; }
 .mystery-rule-question :is(button, select):focus-visible { outline: 3px solid #345bd5; outline-offset: 3px; }
 
-/* E07: explicit operations and readable equations at phone widths. */
-.equation-balance-question { display: grid; gap: 12px; min-width: 0; text-align: left; }
-.equation-balance-question p { margin: 0; overflow-wrap: anywhere; }
-.equation-balance-current { text-align: center; font-size: clamp(1.2rem, 5vw, 1.8rem); font-weight: 800; padding: 16px 8px; border: 2px solid #527595; border-radius: 12px; background: #f1f7ff; color: #173654; }
-.equation-balance-amount-label { display: grid; gap: 6px; min-width: 0; }
-.equation-balance-amount { width: 100%; min-width: 44px; min-height: 44px; box-sizing: border-box; font: inherit; padding: 8px; border: 2px solid #657b96; border-radius: 8px; background: #fff; color: #173654; }
-.equation-balance-palette { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.equation-balance-question button { min-width: 44px; min-height: 44px; padding: 12px 8px; white-space: normal; overflow-wrap: anywhere; }
-.equation-balance-question :is(button, input, ol):focus-visible { outline: 3px solid #345bd5; outline-offset: 3px; }
-.equation-balance-question button:disabled { opacity: 0.55; }
-.equation-balance-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.equation-balance-history-title { margin: 0; font-size: 1rem; }
-.equation-balance-history { margin: 0; padding: 4px 4px 4px 28px; max-height: 260px; overflow-y: auto; overflow-wrap: anywhere; }
-.equation-balance-history li { padding: 6px 0; border-bottom: 1px solid #c8d3e5; }
-.equation-balance-history strong { display: block; margin-top: 4px; }
-.equation-balance-picture { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); gap: 6px; align-items: center; }
-.equation-balance-picture[hidden] { display: none; }
-.equation-balance-pan { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: center; border-bottom: 3px solid #527595; padding: 8px 4px; min-height: 44px; }
-.equation-balance-box { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid #173654; border-radius: 4px; font-weight: 800; color: #173654; background: #e5edff; }
-.equation-balance-counter { color: #173654; font-size: 1.1rem; }
-.equation-balance-equals { text-align: center; font-size: 1.4rem; font-weight: 800; }
-
 /* E08: large, keyboard-operable construction cells on narrow portrait screens. */
 .shape-architect-question { width: 100%; min-width: 0; }
 .shape-architect-requirements { padding-inline-start: 1.25rem; }

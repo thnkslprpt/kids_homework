@@ -506,18 +506,6 @@
             click(document.querySelector('.interactive-check-button'), 'check shape');
             return;
           }
-          if (question.interactive?.layout === "equation-balance") {
-            const c = question.interactive;
-            for (const [op,value] of [['subtract-x',c.right.a],['subtract',c.left.b],['divide',c.left.a-c.right.a]]) {
-              if (!value || (op === 'divide' && value === 1)) continue;
-              const input = document.querySelector('.equation-balance-amount');
-              input.value = String(value);
-              input.dispatchEvent(new Event('input',{bubbles:true}));
-              click(document.querySelector(`.equation-balance-operation[data-operation="${op}"]`), "balance equation");
-            }
-            click(document.querySelector(".interactive-check-button"), "check equation");
-            return;
-          }
           if (question.interactive?.layout === "mystery-rule") {
             const config = question.interactive;
             const select = document.querySelector('.mystery-rule-input');
@@ -1047,9 +1035,6 @@
           if (interactive?.layout === "shape-architect" && !globalThis.HomeworkShapeArchitect?.isValidConfig(interactive)) {
             failures.push(`${label}: invalid shape configuration`);
           }
-          if (interactive?.layout === "equation-balance" && !globalThis.HomeworkEquationBalance?.isValidConfig(interactive)) {
-            failures.push(`${label}: invalid equation configuration`);
-          }
           if (interactive?.layout === "mystery-rule" && !globalThis.HomeworkMysteryRule?.isValidConfig(interactive)) {
             failures.push(`${label}: invalid mystery rule configuration`);
           }
@@ -1059,7 +1044,7 @@
           if (interactive?.layout === "pixel-code" && !globalThis.HomeworkPixelCodes?.isValidConfig(interactive)) {
             failures.push(`${label}: invalid pixel board`);
           }
-          if (!answerIndexes.length && interactive?.layout !== "pixel-code" && interactive?.layout !== "build-graph" && interactive?.layout !== "mystery-rule" && interactive?.layout !== "equation-balance" && interactive?.layout !== "shape-architect" && interactive?.layout !== "design-chance" && interactive?.layout !== "find-every-possibility" && !(interactive?.layout === "command-sequence" && answerSequence.length)) {
+          if (!answerIndexes.length && interactive?.layout !== "pixel-code" && interactive?.layout !== "build-graph" && interactive?.layout !== "mystery-rule" && interactive?.layout !== "shape-architect" && interactive?.layout !== "design-chance" && interactive?.layout !== "find-every-possibility" && !(interactive?.layout === "command-sequence" && answerSequence.length)) {
             failures.push(`${label}: missing interactive answer indexes`);
           }
           if (answerIndexes.length && new Set(answerIndexes).size !== answerIndexes.length) {
@@ -1551,31 +1536,6 @@
         api.state.pendingAnswer = null;
       }
 
-      function validateEquationBalanceCoverage() {
-        const before = failures.length;
-        for (const level of [3, 5, 7, 9]) {
-          const entry = globalThis.HomeworkEquationBalance.createEntry(level);
-          const question = createBankChoiceQuestion(normalizeChoiceBankEntry(entry,'algebra-choice'),'algebra-choice');
-          api.state.pendingAnswer = null;
-          renderSmokeQuestion(question, `equation balance ${level}`);
-          const c = entry.interactive;
-          for (const [op,value] of [['subtract-x',c.right.a],['subtract',c.left.b],['divide',c.left.a-c.right.a]]) {
-            if (!value || (op === 'divide' && value === 1)) continue;
-            const input = document.querySelector('.equation-balance-amount');
-            input.value = String(value);
-            input.dispatchEvent(new Event('input',{bubbles:true}));
-            click(document.querySelector(`.equation-balance-operation[data-operation="${op}"]`),'equation operation');
-          }
-          const tokens = api.state.pendingAnswer.tokens;
-          assert(globalThis.HomeworkEquationBalance.evaluate(c,tokens).isCorrect, `equation ${level}: solution not accepted`);
-          renderInteractiveQuestion(question,{readOnly:true,selectedTokens:tokens});
-          assert(!document.querySelector('.equation-balance-question button:not(:disabled)'), `equation ${level}: read-only controls active`);
-          assert(document.querySelectorAll('.equation-balance-history li').length >= 2, `equation ${level}: move history missing`);
-        }
-        api.state.pendingAnswer = null;
-        result.dataset.equationBalance = failures.length === before ? 'PASS' : 'FAIL';
-      }
-
       try {
         if (!api) throw new Error("HOMEWORK_TEST_API was not exposed by app.js");
         validateRegistryModules();
@@ -1584,7 +1544,6 @@
         validatePossibilitiesCoverage();
         validateDesignChanceCoverage();
         validateShapeArchitectCoverage();
-        validateEquationBalanceCoverage();
         validateEnglishSentenceDragTenseCoverage();
         validateVocabularyGrammarActivityCoverage();
         validateHouseholdProblemSolvingActivityCoverage();

@@ -292,10 +292,6 @@ function renderInteractiveQuestion(question, { readOnly = false, selectedTokens 
     renderShapeArchitectQuestion(question, config, { readOnly, selectedTokens });
     return;
   }
-  if (layout === "equation-balance") {
-    renderEquationBalanceQuestion(question, config, { readOnly, selectedTokens });
-    return;
-  }
   if (layout === "mystery-rule") {
     renderMysteryRuleQuestion(question, config, { readOnly, selectedTokens });
     return;
