@@ -40,6 +40,26 @@ function createAdultHebrewChoiceQuestion(entry) {
   };
 }
 
+function createHebrewListeningQuestion(pool, difficulty) {
+  const item = drawFromPool(pool, difficulty);
+  const answer = item.options[0];
+  return {
+    type: "hebrew-listening",
+    skill: "hebrew.listening",
+    contentId: `hebrew.listening.${item.id}`,
+    listeningId: item.id,
+    difficulty: item.difficulty,
+    mode: "choice",
+    questionText: item.prompt,
+    displayText: "",
+    options: shuffleArray([...item.options]),
+    answerValue: answer,
+    answerLabel: answer,
+    reviewText: item.transcript,
+    explanation: item.translation,
+  };
+}
+
 function buildAdultEnglishOptions(correctAnswer) {
   const distractors = shuffleArray(
     Array.from(new Set(adultHebrewMeanings.filter((meaning) => meaning !== correctAnswer)))
@@ -67,6 +87,7 @@ function createHebrewSessionQuestion(resources, difficulty, runtime) {
         ]
         : [
           () => createHebrewSupplementalSessionQuestion(difficulty),
+          () => createHebrewListeningQuestion(resources.hebrewListening, difficulty),
           () => createHebrewReverseChoiceQuestion(resources, difficulty),
           () => createHebrewMatchingQuestion(resources, difficulty),
           () => createHebrewOppositesQuestion(resources, difficulty),

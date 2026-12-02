@@ -96,6 +96,7 @@ function showNextHint() {
 }
 
 function renderCurrentQuestion() {
+  stopHebrewListening();
   cleanupInteractiveDragState();
 
   if (isViewingResultsScreen()) {
@@ -161,6 +162,9 @@ function renderCurrentQuestion() {
   } else {
     elements.questionVisual.removeAttribute("role");
     elements.questionVisual.removeAttribute("aria-label");
+  }
+  if (question.type === "hebrew-listening") {
+    renderHebrewListening(question, answerLocked);
   }
 
   if (question.extraHtml) {
@@ -2028,6 +2032,11 @@ function buildOutcomeMessage(question, isCorrect, selectedValue = "") {
 }
 
 function getQuestionExplanationHtml(question) {
+  if (question.type === "hebrew-listening") {
+    return `<div class="feedback-explanation"><strong>You heard</strong>
+      <div lang="he" dir="rtl" class="listening-transcript">${escapeHtml(question.reviewText)}</div>
+      <div>${escapeHtml(question.explanation)}</div></div>`;
+  }
   const explanation = String(question?.explanation || question?.rationale || "").trim();
   return explanation
     ? `<div class="feedback-explanation"><strong>Why:</strong> ${escapeHtml(explanation)}</div>`

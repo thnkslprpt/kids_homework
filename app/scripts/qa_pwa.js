@@ -59,10 +59,10 @@ function workerHarness({ unavailable = "" } = {}) {
       await completion;
     },
     goOffline() { offline = true; },
-    async request(relative, mode = "cors") {
+    async request(relative, mode = "cors", headers = {}) {
       let response;
       handlers.get("fetch")({
-        request: { url: new URL(relative, scope).href, method: "GET", mode },
+        request: { url: new URL(relative, scope).href, method: "GET", mode, headers: new Headers(headers) },
         respondWith: (promise) => { response = promise; },
       });
       return response;
@@ -78,6 +78,24 @@ test("first offline visit can load map data without a prior map session", async 
   const response = await worker.request("app/questions/geography/geography-map-data.js");
   assert.equal(response.status, 200);
   assert.match(await response.text(), /GEOGRAPHY_MAP_COUNTRIES/);
+});
+
+test("offline listening supports the initial two-byte media probe and suffix reads", async () => {
+  const worker = workerHarness();
+  await worker.install();
+  worker.goOffline();
+  const path = "app/assets/hebrew-listening/last-bus.mp3";
+  const full = Buffer.from(await (await worker.request(path)).arrayBuffer());
+  for (const [range, expected, bounds] of [
+    ["bytes=0-1", full.subarray(0, 2), "0-1"],
+    ["bytes=-24", full.subarray(-24), `${full.length - 24}-${full.length - 1}`],
+  ]) {
+    const part = await worker.request(path, "cors", { range });
+    assert.equal(part.status, 206);
+    assert.equal(part.headers.get("Content-Range"), `bytes ${bounds}/${full.length}`);
+    assert.deepEqual(Buffer.from(await part.arrayBuffer()), expected);
+  }
+  assert.equal((await worker.request(path, "cors", { range: `bytes=${full.length}-` })).status, 416);
 });
 
 test("installation fails if a required question script cannot be cached", async () => {

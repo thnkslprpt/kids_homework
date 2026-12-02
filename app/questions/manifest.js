@@ -2,6 +2,7 @@ globalThis.HOMEWORK_QUESTION_SCRIPT_PATHS = [
   "questions/hebrew/hebrew-expanded-words.js",
   "questions/hebrew/hebrew-words.js",
   "questions/hebrew/hebrew-image-words.js",
+  "questions/hebrew/listening.js",
   "questions/science/science.js",
   "questions/science/science-evidence.js",
   "questions/general-knowledge.js",

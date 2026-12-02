@@ -505,6 +505,7 @@ function showNextQuizQuestion() {
 }
 
 function switchScreen(activeScreen) {
+  if (activeScreen !== elements.quizScreen) stopHebrewListening();
   elements.startScreen.hidden = activeScreen !== elements.startScreen;
   elements.quizScreen.hidden = activeScreen !== elements.quizScreen;
   elements.resultsScreen.hidden = activeScreen !== elements.resultsScreen;

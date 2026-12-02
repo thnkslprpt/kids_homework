@@ -217,10 +217,27 @@ const reviewedSourceFiles = [
   "app/main/constants.js",
   "app/questions/hebrew/adult-hebrew-module.js",
   "app/questions/hebrew/hebrew-image-words.js",
+  "app/questions/hebrew/listening.js",
   "app/questions/hebrew/hebrew-words.js",
   "app/questions/hebrew/hebrew.js",
   "app/questions/hebrew/sentence-drag-hebrew.js",
 ];
+
+const listeningItems = evaluate("HEBREW_LISTENING_ITEMS");
+expectEqual("unique listening IDs", new Set(listeningItems.map((item) => item.id)).size, listeningItems.length);
+for (const item of listeningItems) {
+  const label = `Listening clip ${item.id}`;
+  expectEqual(`${label} has four distinct answers`, new Set(item.options).size, 4);
+  expectEqual(`${label} uses English for the prompt and answers`, /[א-ת]/.test([item.prompt, ...item.options].join(" ")), false);
+  expectEqual(`${label} has a pointed transcript`, /[\u05b0-\u05bd]/.test(item.transcript), true);
+  expectEqual(`${label} is at most one sentence`, /[.!?].+\S/.test(item.transcript), false);
+  expectEqual(`${label} has a local recording`, fs.existsSync(path.join(repoRoot, item.audioPath)), true);
+}
+for (let level = 1; level <= 10; level++) {
+  const session = evaluate(`buildSessionQuestions(30, ${level}, { hebrewOnly: true, minDifficulty: ${level} })`);
+  expectEqual(`Hebrew sessions include level ${level} listening`,
+    session.some((q) => q.type === "hebrew-listening" && q.difficulty === level), true);
+}
 const bannedSpellings = [
   "עפרון",
   "עגבניה",

@@ -1320,6 +1320,55 @@
         frame.remove();
       }
 
+      async function runHebrewListeningMatrix() {
+        await qaPost("/__qa/mode", "offline");
+        const frame = await loadApp(320, "offline-hebrew-listening");
+        const { api, doc, win } = frameParts(frame);
+        click(doc, '[data-user-id="guest"]', "listening guest");
+        click(doc, '[data-question-count="5"]', "short listening session");
+        submit(doc);
+        await waitFor(() => !doc.getElementById("quiz-screen").hidden, "listening session did not start");
+        const question = win.buildSessionQuestions(30, 10, { hebrewOnly: true, minDifficulty: 10 })
+          .find((q) => q.type === "hebrew-listening");
+        api.state.questions[0] = question;
+        win.renderCurrentQuestion();
+        assert(!doc.body.innerText.includes(question.reviewText), "transcript visible before answering");
+        assert(doc.querySelectorAll("#choices-area .choice-button").length === 4, "four English choices expected");
+        const audio = doc.querySelector("#question-visual audio");
+        audio.muted = true;
+        click(doc, ".listening-play", "play offline Hebrew clip");
+        await waitFor(() => {
+          assert(!audio.error, `audio decode failed: ${audio.error?.message}`);
+          assert(text(doc.querySelector(".listening-play")) !== "Retry audio", "audio play() was rejected");
+          return audio.currentTime > 0.4;
+        }, "offline clip did not play");
+        click(doc, ".listening-play", "replay Hebrew");
+        assert(audio.currentTime < 0.4, "replay did not restart the clip");
+        answerCurrentQuestion(frame);
+        assert(audio.paused, "audio continued after grading");
+        assert(text(doc.querySelector(".listening-transcript")) === question.reviewText, "graded transcript missing");
+        assert(text(doc.getElementById("feedback")).includes(question.explanation), "translation missing");
+        assert(api.state.correctCount === 1, "listening answer was not scored");
+        continueFeedback(frame);
+        click(doc, "#quiz-back-button", "review listening question");
+        assert(isVisible(doc.querySelector(".listening-play")), "review replay missing");
+        assert(doc.querySelector("#choices-area button").disabled, "review could be graded twice");
+        assertNoHorizontalOverflow(frame, "listening feedback");
+        click(doc, "#quiz-forward-button", "return to current question");
+        api.state.questions[1] = question;
+        win.renderCurrentQuestion();
+        doc.querySelector("#question-visual audio").src = "data:audio/mpeg;base64,AAAA";
+        const alternate = doc.querySelector("#question-visual .secondary-button");
+        await waitFor(() => isVisible(alternate), "playback failure did not offer another question");
+        click(doc, alternate, "replace failed clip");
+        assert(api.state.questions[1].type === "hebrew-choice", "missing replacement question");
+        assert(api.state.answeredCount === 1 && api.state.correctCount === 1, "failed playback changed the score");
+        click(doc, "#pause-session-button", "exit listening test");
+        click(doc, "#discard-session-button", "discard listening test session");
+        frame.remove();
+        await qaPost("/__qa/mode", "online");
+      }
+
       async function runMapOfflineResumeMatrix() {
         const before = await qaStats();
         assert(before.mapRequestCount >= 1, "offline installation did not cache the map bundle");
@@ -1450,6 +1499,8 @@
         assert("serviceWorker" in navigator, "service workers are unavailable in Chrome");
         await qaPost("/__qa/progress", "installServiceWorker");
         const { registration, initialMainCache } = await installServiceWorker();
+        await qaPost("/__qa/progress", "runHebrewListeningMatrix");
+        await runHebrewListeningMatrix();
         await qaPost("/__qa/progress", "runDesktopChallengeMatrix");
         const desktopFrame = await runDesktopChallengeMatrix();
         await qaPost("/__qa/progress", "runMobileCheckpointAndHistoryMatrix");

@@ -1997,6 +1997,21 @@ button:disabled {
   max-width: 100%;
 }
 
+.listening-play {
+  min-width: 8rem;
+}
+
+.listening-status:not(:empty) {
+  display: inline-block;
+  margin: 0.5rem;
+}
+
+.listening-transcript {
+  font-size: 1.3em;
+  line-height: 1.6;
+  text-align: start;
+}
+
 .question-visual th,
 .question-visual td {
   overflow-wrap: anywhere;

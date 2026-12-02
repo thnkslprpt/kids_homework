@@ -2074,6 +2074,7 @@ function buildAdultSessionQuestions(totalQuestions) {
   const hebrewBanks = getSessionHebrewBanksForUser(ADULT_USER_ID);
   const resources = {
     hebrew: createPool(hebrewBanks.questionBank),
+    hebrewListening: createPool(HEBREW_LISTENING_ITEMS),
     hebrewReverse: createPool(hebrewBanks.reverseQuestionBank),
     hebrewOpposites: createPool(hebrewBanks.oppositeQuestionBank),
     hebrewHomograph: createPool(hebrewBanks.homographQuestionBank),
@@ -2357,6 +2358,7 @@ function buildSessionQuestions(totalQuestions, difficulty, options = {}) {
   resources.sentenceDragEnglish = createPool(sentenceDragEnglishQuestionBank);
   resources.sentenceDragHebrew = createPool(sentenceDragHebrewQuestionBank);
   resources.hebrew = createPool(hebrewBanks.questionBank);
+  resources.hebrewListening = createPool(HEBREW_LISTENING_ITEMS);
   resources.hebrewImage = createPool(hebrewBanks.imageQuestionBank);
   resources.hebrewReverse = createPool(hebrewBanks.reverseQuestionBank);
   resources.hebrewOpposites = createPool(hebrewBanks.oppositeQuestionBank);

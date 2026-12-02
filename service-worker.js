@@ -1,6 +1,7 @@
 importScripts("app/questions/manifest.js");
+importScripts("app/questions/hebrew/listening.js");
 
-const CACHE_VERSION = "homework-v2026-12-01";
+const CACHE_VERSION = "homework-v2026-12-02";
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const NAVIGATION_TIMEOUT_MS = 4000;
 const QUESTION_SCRIPT_PATHS = Array.isArray(globalThis.HOMEWORK_QUESTION_SCRIPT_PATHS)
@@ -43,6 +44,7 @@ const CRITICAL_ASSETS = [
   "app/ui/drag-answers.js",
   "app/ui/pixel-codes.js",
   "app/ui/quiz.js",
+  "app/ui/hebrew-listening.js",
   "app/ui/build-the-graph.js",
   "app/ui/mystery-rule.js",
   "app/ui/shape-architect.js",
@@ -50,6 +52,7 @@ const CRITICAL_ASSETS = [
   "app/ui/find-every-possibility.js",
   "app/ui/results-history-dashboard.js",
   "app/ui/confetti.js",
+  ...HEBREW_LISTENING_ITEMS.map((item) => item.audioPath),
 ];
 
 const OPTIONAL_ASSETS = [
@@ -203,8 +206,36 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Media elements can request a byte range even for a short, precached MP3.
+  if (url.pathname.endsWith(".mp3") && request.headers?.has("range")) {
+    event.respondWith(cachedAudioRange(request));
+    return;
+  }
+
   event.respondWith(cacheFirst(request));
 });
+
+async function cachedAudioRange(request) {
+  const cached = await matchCurrentCaches(request);
+  if (!cached || cached.status !== 200) return fetch(request);
+  const range = /^bytes=(\d*)-(\d*)$/i.exec(request.headers.get("range"));
+  if (!range || (!range[1] && !range[2])) return cached;
+  const blob = await cached.blob();
+  const start = range[1] ? Number(range[1]) : Math.max(0, blob.size - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(blob.size - 1, Number(range[2])) : blob.size - 1;
+  if (start > end || start >= blob.size) {
+    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${blob.size}` } });
+  }
+  return new Response(blob.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      "Content-Type": "audio/mpeg",
+      "Content-Range": `bytes ${start}-${end}/${blob.size}`,
+      "Content-Length": String(end - start + 1),
+      "Accept-Ranges": "bytes",
+    },
+  });
+}
 
 async function cachedNavigation(request, fallbackUrl, timeoutMs = 0) {
   // Keep HTML and scripts on the same installed version until an update activates.

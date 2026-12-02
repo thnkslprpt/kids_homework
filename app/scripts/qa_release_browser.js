@@ -10,6 +10,7 @@ const repoRoot = path.resolve(__dirname, "../..");
 const runnerPath = path.join(repoRoot, "app/release-test.html");
 const serviceWorkerPath = path.join(repoRoot, "service-worker.js");
 const mimeTypes = {
+  ".mp3": "audio/mpeg",
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -177,6 +178,8 @@ async function run() {
       "--disable-dev-shm-usage",
       "--disable-extensions",
       "--disable-background-networking",
+      // The release runner drives playback with synthetic button clicks.
+      "--autoplay-policy=no-user-gesture-required",
       `--user-data-dir=${profileDirectory}`,
       url,
     ]);

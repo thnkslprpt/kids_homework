@@ -32,8 +32,8 @@ On phones:
 - Android: open the Pages URL in Chrome, then use `Add to Home screen` or `Install app` when offered.
 
 For offline use, open the app once while online and leave it open until the first screen finishes
-loading. The app caches the runtime HTML, CSS, JavaScript, fonts, icons, map assets, and Hebrew image
-assets. After that, the installed app or Pages URL can reopen without a connection on that device.
+loading. The app caches the runtime HTML, CSS, JavaScript, fonts, icons, map assets, Hebrew images,
+and Hebrew listening clips. After that, the installed app or Pages URL can reopen without a connection on that device.
 
 When updates are pushed to GitHub:
 
@@ -207,6 +207,10 @@ Within math, the app uses:
     coordinate transformations, angles, triangles, symmetry, volume, and surface area
 - `Hebrew`
   - multiple-choice Hebrew word meaning questions
+  - four listening clips per level from 1 to 10, with replay, four English choices,
+    and a Hebrew transcript and English translation after answering
+  - the bundled MP3s use authored pronunciations synthesized with the Noa Israeli Hebrew voice
+    by thewh1teagle. [Noa model](https://huggingface.co/thewh1teagle/piper-he-noa) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
   - shows Hebrew words with nikud / vowel marks
   - transliteration is available behind a `Show transliteration` toggle
   - final-letter drills, root families, gender / number agreement, prepositions, verb-tense

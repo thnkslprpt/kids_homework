@@ -12,6 +12,7 @@
     "ui/drag-answers.js",
     "ui/pixel-codes.js",
     "ui/quiz.js",
+    "ui/hebrew-listening.js",
     "ui/build-the-graph.js",
     "ui/mystery-rule.js",
     "ui/shape-architect.js",
